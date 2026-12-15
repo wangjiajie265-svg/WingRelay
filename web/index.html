@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WingRelay · 后台换麦表</title>
+    <style>
+      /* design.css */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="43" height="43" viewBox="0 0 44 44" fill="none">
+          <rect width="44" height="44" rx="12" fill="#f45a3c" />
+          <path
+            d="M8 16L17 32L26 16M18 12L27 28L36 12"
+            stroke="#191924"
+            stroke-width="4.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <strong>WingRelay</strong><span>后台换麦表</span>
+      </div>
+      <nav>
+        <button id="rules">使用说明</button><button id="open">编辑场次</button
+        ><button class="dark" id="print">打印排班 ↗</button>
+      </nav>
+    </header>
+    <main>
+      <section class="lead">
+        <div>
+          <small>BACKSTAGE　/　MIC PLOT</small>
+          <h1 id="title"></h1>
+        </div>
+        <div id="numbers"></div>
+      </section>
+      <div class="options">
+        <label
+          >可用麦克风<select id="packs" aria-label="可用麦克风"></select
+          >支</label
+        >
+        <label
+          >换麦工位<select id="crew" aria-label="同时换麦工位"></select
+          >个</label
+        >
+        <label
+          >提前就绪<select id="ready" aria-label="提前就绪"></select
+          >格</label
+        >
+        <label
+          >每格时长<input
+            id="seconds"
+            type="number"
+            min="10"
+            max="600"
+            step="1"
+            aria-label="每格秒数"
+          />秒</label
+        >
+        <button id="reset">恢复样例</button>
+      </div>
+      <p id="status" role="status"></p>
+      <section class="plot">
+        <div class="plotHead">
+          <div><span class="live"></span> 麦克风走位 <small id="duration"></small></div>
+          <div class="legend"><span>▬　在台</span><span>◆　换麦</span><span>┄　保留</span></div>
+        </div>
+        <div class="scroller" tabindex="0" aria-label="时间轴可横向滚动"><div id="board"></div></div>
+        <div class="plotFoot">
+          <span id="note">点工位格子可安排暂停，点彩色条查看演出安排。</span
+          ><button id="clear">清除暂停</button>
+        </div>
+      </section>
+      <div class="below">
+        <section>
+          <div class="row">
+            <h2>交接单 <small id="changes"></small></h2>
+            <div><button id="csv">导出 CSV</button> <button id="json">保存方案</button></div>
+          </div>
+          <p id="first"></p>
+          <table>
+            <thead>
+              <tr>
+                <th>换麦时间</th>
+                <th>麦号</th>
+                <th>交出 → 接收</th>
+                <th>下次登台</th>
+              </tr>
+            </thead>
+            <tbody id="tasks"></tbody>
+          </table>
+        </section>
+        <aside>
+          <h2>多借一支，少换几次</h2>
+          <div id="compare"></div>
+          <h3>最少用量依据</h3>
+          <p id="proof"></p>
+          <p id="warning"></p>
+        </aside>
+      </div>
+      <section id="full">
+        <h2>按登台顺序核对</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>时段</th>
+              <th>演员</th>
+              <th>麦号</th>
+              <th>登台</th>
+              <th>退场</th>
+            </tr>
+          </thead>
+          <tbody id="call"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      WingRelay　/　排练前请复核演员上下场时间、交接时长和设备状态。所有排班均保存在当前页面，离开前可导出方案。
+    </footer>
+    <dialog id="editor">
+      <div class="row">
+        <h2>编辑上场时段</h2>
+        <button data-close>关闭</button>
+      </div>
+      <label>演出名称<input id="show" maxlength="42" /></label>
+      <p>
+        每行填写 演员代号,开始格,结束格。开演为第 0 格。第 0 到第 5 格表示上场 5
+        格。可从表格粘贴三列，相同演员代号可复用自己的麦。
+      </p>
+      <textarea id="lines" spellcheck="false" aria-label="演出时段"></textarea>
+      <label>全部工位暂停的起始格，用逗号分隔<input id="breaks" placeholder="例如 7,15" /></label>
+      <p id="problem" role="alert"></p>
+      <div class="row">
+        <button id="load">读取方案 JSON</button><input type="file" accept=".json" hidden id="file" /><button
+          id="apply"
+          class="dark"
+        >
+          应用并排班
+        </button>
+      </div>
+    </dialog>
+    <dialog id="help">
+      <div class="row">
+        <h2>一格就是一次换麦</h2>
+        <button data-close>关闭</button>
+      </div>
+      <h3>先选好格长</h3>
+      <p>
+        按手持麦的交回、整理、检查与放到候场领取点估算每格时长，按排练情况预留足够时间。格长只把格数换算成分钟和秒。更改格长时，演出时段的格数不变。
+      </p>
+      <h3>每人一支，交接有上限</h3>
+      <p>
+        演员在结束格起点把麦交到后台。换好后可在领取点暂放，不要求接收者在场。换人占用一格，一个工位每格最多做一次。提前就绪是换完到下一次登台之间至少留空的格数。各支麦可互换。首批用麦在开演前就放好，同一支麦再次交给同一人无需重新整理。
+      </p>
+      <h3>停工与保留</h3>
+      <p>
+        同一支麦可以一直为同一演员保留，期间不占用工位。点击工位格子可让这一格全体暂停换麦。同一演员再次领麦需要重新检查时，把前后两个时段写成不同代号。
+      </p>
+      <h3>如何选方案</h3>
+      <p>
+        只要支数足够，就先让交接次数最少，再减少占用支数。当设备不足，预览会按最低需求排班，并标记缺口。点击对照条可切换支数。模型没有考虑场地距离、贴身佩戴、特定麦型号和临时返场，请在排练时复核。
+      </p>
+    </dialog>
+    <script>
+      /* core.js */
+    </script>
+    <script>
+      /* app.js */
+    </script>
+  </body>
+</html>
